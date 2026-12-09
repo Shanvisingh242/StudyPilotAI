@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudyPilot AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6fa;--surf:#ffffff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;
+  --pri:#1e3a5f;--onpri:#fff;--accent:#3b82f6;--hl:#fef3c7;--red:#dc2626;
+  --ok:#16a34a;--soft:#f1f5f9;--warn:#d97706;
+  box-sizing:border-box;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1120;--surf:#111827;--ink:#e2e8f0;--mut:#94a3b8;--line:#1e293b;
+    --pri:#60a5fa;--onpri:#0f172a;--accent:#3b82f6;--hl:#422006;--red:#f87171;
+    --ok:#4ade80;--soft:#1e293b;--warn:#fbbf24;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",Georgia,sans-serif;line-height:1.2;margin:0;letter-spacing:-.02em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{
+  background:var(--surf);border-right:1px solid var(--line);
+  padding:28px 16px;position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;gap:4px;
+}
+.logo{font:700 22px "Bricolage Grotesque",sans-serif;padding:0 10px 24px;display:flex;align-items:center;gap:8px}
+.logo span{background:var(--accent);color:#fff;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-size:13px}
+nav button{
+  background:none;border:0;text-align:left;padding:11px 12px;border-radius:9px;
+  font-weight:500;color:var(--mut);transition:all .15s;
+}
+nav button:hover{background:var(--soft);color:var(--ink)}
+nav button[aria-current=page]{background:var(--soft);color:var(--ink);font-weight:600}
+nav .sp{flex:1}
+
+main{padding:36px clamp(18px,4vw,48px) 72px;max-width:920px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.top h1{font-size:clamp(26px,4vw,34px)}
+.top p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.count{text-align:right}
+.count b{font:700 36px "Bricolage Grotesque",sans-serif;display:block;line-height:1;color:var(--accent)}
+.count span{color:var(--mut);font-size:13px}
+
+.card{
+  background:var(--surf);border:1px solid var(--line);border-radius:14px;
+  padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.03);
+}
+.card + .card{margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{text-align:center;padding:8px 4px}
+.stat b{font:700 28px "Bricolage Grotesque",sans-serif;display:block;color:var(--accent)}
+.stat span{color:var(--mut);font-size:13px}
+
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#8b5cf6);border-radius:99px;transition:width .4s}
+
+.btn{
+  background:var(--pri);color:var(--onpri);border:0;border-radius:10px;
+  padding:11px 18px;font-weight:600;font-size:15px;transition:opacity .15s;
+}
+.btn:hover{opacity:.92}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.btn.sm{padding:8px 14px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+.task{
+  display:flex;align-items:center;gap:14px;padding:12px 0;
+  border-bottom:1px solid var(--line);
+}
+.task:last-child{border-bottom:0}
+.chk{
+  flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;
+  background:var(--surf);display:grid;place-items:center;font-weight:700;font-size:13px;
+}
+.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.done b{text-decoration:line-through;color:var(--mut);font-weight:500}
+.task b{display:block;font-weight:600}
+.task small{color:var(--mut);font-size:13px}
+.tag{
+  font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;
+  background:var(--hl);color:var(--ink);margin-right:6px;
+}
+.tag.rev{background:var(--soft)}
+
+.note{
+  background:var(--hl);color:var(--ink);padding:12px 16px;border-radius:10px;
+  margin-bottom:16px;font-weight:500;font-size:15px;
+}
+.guide{
+  background:linear-gradient(135deg,#eff6ff,#f0f9ff);
+  border:1px solid #bfdbfe;color:var(--ink);
+  padding:14px 16px;border-radius:12px;margin:16px 0;font-size:15px;line-height:1.5;
+}
+.guide.warn{
+  background:linear-gradient(135deg,#fff7ed,#fffbeb);
+  border-color:#fed7aa;
+}
+.guide.danger{
+  background:linear-gradient(135deg,#fef2f2,#fff1f2);
+  border-color:#fecaca;
+}
+
+.day{display:grid;grid-template-columns:100px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.day>b{font-family:"Bricolage Grotesque",sans-serif;font-size:15px}
+.day.now>b{background:var(--accent);color:#fff;align-self:start;padding:2px 8px;border-radius:6px;width:max-content}
+.day ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.dn{color:var(--mut);text-decoration:line-through}
+
+.chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft)}
+.chip.weak{background:#fee2e2;color:#991b1b}
+.chip.strong{background:#dcfce7;color:#166534}
+.trow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input,textarea,select{
+  width:100%;font:inherit;color:var(--ink);background:var(--surf);
+  border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+}
+textarea{min-height:140px;resize:vertical}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(24px,4vw,52px);align-items:start;padding-top:12px}
+.hero h1{font-size:clamp(32px,5vw,48px);margin-bottom:12px}
+.hero p.lead{font-size:17px;color:var(--mut);max-width:36ch;line-height:1.55}
+.hero ul{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:12px}
+.hero li{padding-left:26px;position:relative;font-size:15px}
+.hero li::before{
+  content:"";position:absolute;left:0;top:.55em;width:12px;height:12px;
+  background:var(--accent);border-radius:3px;
+}
+.link{background:none;border:0;color:var(--accent);text-decoration:underline;padding:0;font-weight:500;font-size:14px}
+.q{font:600 20px/1.35 "Bricolage Grotesque",sans-serif;margin:12px 0 18px}
+.hint{color:var(--mut);font-size:14px}
+.opt{
+  display:block;padding:13px 15px;border:1.5px solid var(--line);border-radius:10px;
+  margin-bottom:9px;cursor:pointer;transition:all .15s;background:var(--surf);font-size:15px;
+}
+.opt:hover{border-color:var(--accent)}
+.opt.correct{border-color:var(--ok);background:#f0fdf4}
+.opt.wrong{border-color:var(--red);background:#fef2f2}
+.empty{padding:24px 0;color:var(--mut)}
+h2{font-size:18px;margin:0 0 12px}
+
+@media(max-width:760px){
+  .app{display:block}
+  nav{
+    position:fixed;z-index:20;left:0;right:0;bottom:0;top:auto;height:auto;
+    flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));
+    background:var(--surf);border:0;border-top:1px solid var(--line);
+  }
+  nav button{flex:1;text-align:center;padding:10px 2px;font-size:13px}
+  .logo,nav .sp{display:none}
+  main{padding-bottom:90px}
+  .hero{grid-template-columns:1fr}
+  .day{grid-template-columns:80px 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+const K = 'studypilot-v3';
+const $ = s => document.querySelector(s);
+let S = null, Q = null;
+try { S = JSON.parse(localStorage.getItem(K)); } catch(e) {}
+
+const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch(e) {} };
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const T = iso(new Date());
+const addD = (s,n) => { const d = new Date(s+'T12:00'); d.setDate(d.getDate()+n); return iso(d); };
+const diff = (a,b) => Math.round((new Date(b+'T12:00') - new Date(a+'T12:00')) / 864e5);
+const fmt = s => new Date(s+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+let n = 0;
+const id = () => Date.now().toString(36) + (n++);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle = arr => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+const CSA_SAMPLE = {
+  subject: 'CITS CSA – Computer Software Application',
+  topics: `Network Architecture
+Database Concepts (MySQL)
+JavaScript Fundamentals
+PHP & Server-side Scripting
+Advanced Excel & Tally
+Object Oriented Programming with Java
+Python Programming
+Soft Skills & Training Methodology`
+};
+
+const parse = t => [...new Set(
+  t.split(/\n/)
+   .map(l => l.replace(/^\s*(?:[-*•]|\d+[.)]|unit\s*\d+\s*[:.-])\s*/i,'').trim())
+   .filter(l => l.length > 2)
+)].slice(0, 60);
+
+const topic = i => S.topics.find(t => t.id === i);
+const learned = i => S.tasks.some(t => t.topic === i && t.type === 'learn' && t.done);
+
+function schedule(ids) {
+  const D = Math.max(1, diff(T, S.exam));
+  const L = Math.max(1, Math.floor(D * 0.8));
+  const per = Math.ceil(ids.length / L);
+  ids.forEach((x,i) => S.tasks.push({
+    id: id(), date: addD(T, Math.floor(i / per)), topic: x, type: 'learn', done: false
+  }));
+}
+
+function build(subject, exam, hrs, names) {
+  S = {
+    subject, exam, hrs, view: 'today', notice: '',
+    topics: names.map(x => ({ id: id(), name: x, conf: null, score: null, attempts: 0 })),
+    tasks: []
+  };
+  schedule(S.topics.map(t => t.id));
+  save();
+}
+
+function replan(force) {
+  const over = S.tasks.filter(t => !t.done && t.date < T && t.type === 'learn');
+  S.tasks.forEach(t => { if (!t.done && t.type === 'revise' && t.date < T) t.date = T; });
+  if (!over.length && !force) return;
+  const pend = S.tasks.filter(t => !t.done && t.type === 'learn').map(t => t.topic);
+  S.tasks = S.tasks.filter(t => t.done || t.type !== 'learn');
+  schedule(pend);
+  S.notice = over.length
+    ? `You missed ${over.length} topic${over.length > 1 ? 's' : ''}. The remaining topics are now spread across the days left.`
+    : 'Plan rebuilt from today.';
+  save();
+}
+
+function addRevision(tp, src, offs) {
+  let added = 0;
+  offs.forEach(o => {
+    const d = addD(T, o);
+    if (d < S.exam) {
+      S.tasks.push({ id: id(), date: d, topic: tp, type: 'revise', src, done: false });
+      added++;
+    }
+  });
+  if (!added && addD(T, 1) <= S.exam) {
+    S.tasks.push({ id: id(), date: addD(T, 1), topic: tp, type: 'revise', src, done: false });
+  }
+}
+
+function toggle(i) {
+  const t = S.tasks.find(x => x.id === i);
+  t.done = !t.done;
+  if (t.type === 'learn') {
+    if (t.done) addRevision(t.topic, t.id, [1, 3, 7]);
+    else S.tasks = S.tasks.filter(x => !(x.src === t.id && !x.done));
+  }
+  save();
+}
+
+/* ---------- 25 adaptive MCQs – different set on every attempt ---------- */
+function makeMCQs(topicName) {
+  const t = topicName;
+  const pool = [
+    { q:`What is the main purpose of studying “${t}”?`, options:[`To understand a key part of the subject and use it correctly`,`To skip difficult chapters`,`To only memorize names`,`To avoid practical work`], ans:0 },
+    { q:`Which method helps you remember “${t}” for a long time?`, options:[`Read once and forget`,`Understand + practice + revise after 1, 3 and 7 days`,`Only watch videos`,`Study only on exam day`], ans:1 },
+    { q:`If your score on “${t}” is low, what should you do first?`, options:[`Ignore the topic`,`Read the topic again, make short notes and take the quiz again`,`Change your whole syllabus`,`Stop studying`], ans:1 },
+    { q:`Revision of “${t}” is most useful when done:`, options:[`Only once before the exam`,`At regular gaps (1 day, 3 days, 7 days)`,`Never`,`Only in the last hour`], ans:1 },
+    { q:`A student who understands “${t}” well can usually:`, options:[`Explain it in simple words and solve related questions`,`Only copy from notes`,`Avoid all questions on it`,`Skip the practical`], ans:0 },
+    { q:`Why does StudyPilot mark a topic as weak?`, options:[`Because the student scored low and needs more practice`,`Because the topic is not in the syllabus`,`Because the student finished early`,`Because the exam is cancelled`], ans:0 },
+    { q:`Best time to practise questions on “${t}” is:`, options:[`After you have read and understood the topic`,`Before reading anything`,`Only after the exam`,`Never`], ans:0 },
+    { q:`When you finish “${t}”, StudyPilot books revision so that:`, options:[`You forget the topic faster`,`You keep the topic fresh in your mind until the exam`,`You never see the topic again`,`You only study new topics`], ans:1 },
+    { q:`If you leave “${t}” incomplete today, the best action is:`, options:[`Mark it done even if you did not study`,`Complete it as soon as possible and then revise`,`Delete the plan`,`Blame the app`], ans:1 },
+    { q:`Strong students treat “${t}” by:`, options:[`Skipping it if it looks hard`,`Studying it carefully, testing themselves and revising`,`Only reading the title`,`Asking friends to do it for them`], ans:1 },
+    { q:`What does a high score on “${t}” tell you?`, options:[`You can safely reduce focus on this topic for now`,`You should never revise it again`,`You must change the subject`,`The exam will be cancelled`], ans:0 },
+    { q:`Which of these is a good study habit for “${t}”?`, options:[`Study in short focused sessions and check your understanding`,`Study for 8 hours without a break`,`Only highlight text without reading`,`Sleep instead of studying`], ans:0 },
+    { q:`If many topics are marked weak, you should:`, options:[`Focus on the weakest ones first, then move forward`,`Ignore all of them`,`Only do new topics`,`Stop using the plan`], ans:0 },
+    { q:`Why is daily planning useful for “${t}”?`, options:[`It breaks big work into small clear steps`,`It makes the syllabus longer`,`It removes the need to study`,`It only works for one subject`], ans:0 },
+    { q:`After a weak quiz result on “${t}”, the next step is:`, options:[`Take the same quiz again without reading`,`Review notes, clear doubts, then take a new set of questions`,`Delete the topic`,`Change the exam date`], ans:1 },
+    { q:`“${t}” becomes easier when you:`, options:[`Connect it with real examples and previous topics`,`Memorize without understanding`,`Avoid all practice questions`,`Study only at night without sleep`], ans:0 },
+    { q:`A reminder about unfinished tasks is given so that:`, options:[`You stay aware and complete today’s work`,`You feel bad`,`You close the app`,`You change the subject`], ans:0 },
+    { q:`Which statement about “${t}” is most correct?`, options:[`Regular small practice is better than one long session at the end`,`One long session at the end is always enough`,`Practice is never needed`,`Only theory is enough for every exam`], ans:0 },
+    { q:`If you score medium (not high, not low) on “${t}”, you should:`, options:[`Still revise once more to make it strong`,`Never touch the topic again`,`Only do the next topic`,`Ignore the result`], ans:0 },
+    { q:`StudyPilot tracks weak areas so that:`, options:[`You know exactly where to spend extra time`,`The app can delete topics`,`You can avoid studying`,`The plan becomes longer forever`], ans:0 },
+    { q:`When is the best time to mark “${t}” as done?`, options:[`After you have studied and checked your understanding`,`Before opening the book`,`When you feel tired`,`When the day ends even if you did nothing`], ans:0 },
+    { q:`Repeating the quiz on “${t}” with different questions helps you:`, options:[`Check if you really understand, not just remember one set of answers`,`Get the same questions every time`,`Avoid learning`,`Finish faster without thinking`], ans:0 },
+    { q:`A clear daily target for “${t}” helps because:`, options:[`You know what to finish today and feel less confused`,`Targets make study harder`,`Targets are only for teachers`,`You do not need any plan`], ans:0 },
+    { q:`If today’s task list is empty, you can still:`, options:[`Use the time for a weak-topic quiz or light revision`,`Do nothing and wait for tomorrow`,`Delete the whole plan`,`Change the exam date every day`], ans:0 },
+    { q:`The main goal of StudyPilot for any student is:`, options:[`To turn any syllabus into a clear daily plan and show weak areas`,`To replace the teacher completely`,`To make the syllabus longer`,`To only work for one fixed exam`], ans:0 },
+    { q:`When you see a “weak area” message for “${t}”, it means:`, options:[`Give this topic extra time and practice soon`,`Never open this topic again`,`The topic is removed from the exam`,`You have finished the whole course`], ans:0 },
+    { q:`Good revision of “${t}” includes:`, options:[`Quick review of notes + a few practice questions`,`Only reading the heading`,`Skipping all examples`,`Waiting until the last night`], ans:0 },
+    { q:`Why does the app give different questions on a second attempt?`, options:[`To test real understanding instead of memory of old answers`,`To make the quiz harder without reason`,`To confuse the student`,`To reduce the number of questions`], ans:0 },
+    { q:`If you complete all tasks for today, the best next action is:`, options:[`Do a short quiz on a weak topic or rest and plan tomorrow`,`Immediately start next week’s topics without rest`,`Close the plan forever`,`Change the exam date`], ans:0 },
+    { q:`Simple English reminders are used so that:`, options:[`Every student can understand what to do next`,`Only advanced students can use the app`,`The messages look longer`,`The app becomes slower`], ans:0 }
+  ];
+  // Pick 25 unique, shuffle, and shuffle options for each
+  const selected = shuffle(pool).slice(0, 25);
+  return selected.map(item => {
+    const opts = shuffle(item.options.map((o,i) => ({ text: o, isAns: i === item.ans })));
+    const newAns = opts.findIndex(o => o.isAns);
+    return { q: item.q, options: opts.map(o => o.text), ans: newAns };
+  });
+}
+
+/* ---------- Views ---------- */
+const taskHTML = t => {
+  const tp = topic(t.topic);
+  if (!tp) return '';
+  const late = !t.done && t.date < T;
+  return `<div class="task ${t.done ? 'done' : ''}">
+    <button class="chk" data-a="tog" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}: ${esc(tp.name)}">${t.done ? '✓' : ''}</button>
+    <div>
+      <b>${esc(tp.name)}</b>
+      <small>
+        <span class="tag ${t.type === 'revise' ? 'rev' : ''}">${t.type === 'revise' ? 'Revise' : 'Learn'}</span>
+        ${late ? 'Overdue' : fmt(t.date)}
+      </small>
+    </div>
+  </div>`;
+};
+
+function vToday() {
+  const D = diff(T, S.exam);
+  const todayTasks = S.tasks.filter(t => t.date === T || (t.date < T && !t.done));
+  const open = todayTasks.filter(t => !t.done).length;
+  const doneToday = todayTasks.filter(t => t.done).length;
+  const weak = S.topics.filter(t => t.conf === 0 || (t.score !== null && t.score < 60));
+  const practiced = S.topics.filter(t => t.score !== null).length;
+  const avg = practiced ? Math.round(S.topics.filter(t => t.score !== null).reduce((a,t) => a + t.score, 0) / practiced) : null;
+
+  // Reminders in simple English
+  let reminder = '';
+  if (open > 0 && doneToday === 0) {
+    reminder = `<div class="guide danger"><strong>Today’s work is still pending.</strong><br>You have not finished any task yet. Start with one topic now so the day is not wasted.</div>`;
+  } else if (open > 0) {
+    reminder = `<div class="guide warn"><strong>${open} task${open > 1 ? 's' : ''} still left for today.</strong><br>Finish them when you can. Small progress every day is better than rushing later.</div>`;
+  } else if (todayTasks.length > 0) {
+    reminder = `<div class="guide"><strong>All tasks for today are done.</strong><br>Good work. You can take a short quiz on a weak topic or rest.</div>`;
+  }
+
+  let weakBox = '';
+  if (weak.length) {
+    weakBox = `<div class="guide warn">
+      <strong>Weak areas – please cover again:</strong><br>
+      ${weak.map(t => `• ${esc(t.name)}${t.score !== null ? ` (last score ${t.score}%)` : ''}`).join('<br>')}
+      <br><br>Open the Quiz section, choose these topics, and practise again.
+    </div>`;
+  }
+
+  return `
+  <div class="top">
+    <div>
+      <h1>Dashboard</h1>
+      <p>${esc(S.subject)}</p>
+    </div>
+    <div class="count"><b>${Math.max(D,0)}</b><span>days to exam</span></div>
+  </div>
+
+  ${S.notice ? `<div class="note">${esc(S.notice)} <button class="link" data-a="dismiss">Dismiss</button></div>` : ''}
+  ${reminder}
+  ${weakBox}
+
+  <div class="grid" style="margin-bottom:16px">
+    <div class="card stat"><b>${practiced}</b><span>topics tested</span></div>
+    <div class="card stat"><b>${avg !== null ? avg + '%' : '–'}</b><span>average score</span></div>
+    <div class="card stat"><b>${weak.length}</b><span>weak topics</span></div>
+    <div class="card stat"><b>${open}</b><span>tasks left today</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Today’s tasks</h2>
+    ${todayTasks.length
+      ? todayTasks.sort((a,b) => a.done - b.done).map(taskHTML).join('')
+      : `<div class="empty">No tasks scheduled for today. You can take a quiz or revise a weak topic.</div>`}
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Quick actions</h2>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sm" data-a="nav" data-v="quiz">Take a quiz</button>
+      <button class="btn alt sm" data-a="nav" data-v="plan">View full plan</button>
+      <button class="btn alt sm" data-a="replan">Replan from today</button>
+    </div>
+  </div>`;
+}
+
+function vPlan() {
+  let html = `<div class="top">
+    <div><h1>Study plan</h1><p>Exam on ${fmt(S.exam)}. Revision is added automatically when you finish a topic.</p></div>
+    <button class="btn alt sm" data-a="replan">Replan from today</button>
+  </div><div class="card">`;
+  let shown = 0;
+  for (let i = 0; i <= Math.max(diff(T, S.exam), 0) && shown < 24; i++) {
+    const d = addD(T, i);
+    const ts = S.tasks.filter(t => t.date === d);
+    if (!ts.length) continue;
+    shown++;
+    html += `<div class="day ${i === 0 ? 'now' : ''}">
+      <b>${i === 0 ? 'Today' : fmt(d)}</b>
+      <ul>${ts.map(t => `<li class="${t.done ? 'dn' : ''}">
+        <span class="tag ${t.type === 'revise' ? 'rev' : ''}">${t.type === 'revise' ? 'Revise' : 'Learn'}</span>
+        ${esc(topic(t.topic)?.name || '')}
+      </li>`).join('')}</ul>
+    </div>`;
+  }
+  return html + (shown ? '' : '<p class="empty">No upcoming tasks.</p>') + '</div>';
+}
+
+function vQuiz() {
+  if (Q && Q.mode === 'mcq' && Q.i < Q.qs.length) {
+    const t = topic(Q.tid);
+    const q = Q.qs[Q.i];
+    return `<div class="top">
+      <div><h1>Quiz</h1><p>${esc(t.name)} · Question ${Q.i + 1} of ${Q.qs.length}</p></div>
+    </div>
+    <div class="card">
+      <div class="bar"><i style="width:${(Q.i / Q.qs.length) * 100}%"></i></div>
+      <div class="q">${esc(q.q)}</div>
+      <div id="opts">
+        ${q.options.map((o, j) =>
+          `<label class="opt" data-a="pick" data-v="${j}">${esc(o)}</label>`
+        ).join('')}
+      </div>
+      <p class="hint" style="margin-top:14px">Choose one answer. The next question will appear after a short pause.</p>
+    </div>`;
+  }
+
+  if (Q && Q.mode === 'mcq' && Q.i >= Q.qs.length) {
+    const t = topic(Q.tid);
+    const score = Math.round((Q.correct / Q.qs.length) * 100);
+    t.score = score;
+    t.attempts = (t.attempts || 0) + 1;
+    t.conf = score >= 80 ? 2 : score >= 50 ? 1 : 0;
+    if (t.conf < 2) addRevision(t.id, null, [1]);
+    save();
+
+    let advice = '';
+    if (score < 50) advice = `This is a weak area. Please read the topic again, make short notes, and take the quiz once more.`;
+    else if (score < 80) advice = `You are improving. Review the wrong answers and revise this topic once more to make it strong.`;
+    else advice = `Good score. Keep this topic in light revision so you do not forget it.`;
+
+    return `<div class="top"><div><h1>Quiz result</h1><p>${esc(t.name)}</p></div></div>
+    <div class="card">
+      <div class="stat" style="text-align:left">
+        <b style="font-size:42px">${score}%</b>
+        <span style="display:block;margin-top:6px;font-size:15px;color:var(--ink)">${advice}</span>
+      </div>
+      <div class="row" style="margin-top:20px">
+        <button class="btn" data-a="quiz-again">Take quiz again (new questions)</button>
+        <button class="btn alt" data-a="nav" data-v="prog">See all progress</button>
+      </div>
+    </div>`;
+  }
+
+  const opts = [...S.topics]
+    .sort((a,b) => learned(b.id) - learned(a.id))
+    .map(t => {
+      const extra = t.score !== null ? ` — last ${t.score}%` : (learned(t.id) ? '' : ' (not studied yet)');
+      return `<option value="${t.id}">${esc(t.name)}${extra}</option>`;
+    }).join('');
+
+  return `<div class="top">
+    <div><h1>Topic Quiz</h1><p>25 questions per topic. A new set appears every time you start.</p></div>
+  </div>
+  <div class="card">
+    <label for="qt" style="margin-top:0">Choose a topic</label>
+    <select id="qt">${opts}</select>
+    <div style="margin-top:18px">
+      <button class="btn" data-a="quiz-start">Start 25-question quiz</button>
+    </div>
+    <p class="hint" style="margin-top:14px">Your score is saved and weak topics are shown on the Dashboard and Progress pages.</p>
+  </div>`;
+}
+
+function status(t) {
+  if (t.conf === 0 || (t.score !== null && t.score < 50)) return ['Weak', 'weak'];
+  if (t.conf === 2 || (t.score !== null && t.score >= 80)) return ['Strong', 'strong'];
+  if (learned(t.id) || t.score !== null) return ['Practised', ''];
+  return ['Not started', ''];
+}
+
+function vProg() {
+  const L = S.tasks.filter(t => t.type === 'learn');
+  const dn = L.filter(t => t.done).length;
+  const pct = L.length ? Math.round(dn / L.length * 100) : 0;
+  const weakList = S.topics.filter(t => t.conf === 0 || (t.score !== null && t.score < 60));
+  const rev = S.tasks.filter(t => t.type === 'revise' && t.done).length;
+  const sorted = [...S.topics].sort((a,b) => {
+    const aw = (a.conf === 0 || (a.score !== null && a.score < 50)) ? 0 : 1;
+    const bw = (b.conf === 0 || (b.score !== null && b.score < 50)) ? 0 : 1;
+    return aw - bw;
+  });
+
+  let recommend = '';
+  if (weakList.length) {
+    recommend = `<div class="guide warn" style="margin-top:16px">
+      <strong>Please work on these weak areas:</strong><br>
+      ${weakList.map(t => `• ${esc(t.name)}${t.score !== null ? ` — ${t.score}%` : ''}`).join('<br>')}
+      <br><br>Open Quiz, select each weak topic, and practise again.
+    </div>`;
+  } else if (dn === 0) {
+    recommend = `<p class="hint" style="margin-top:14px">Complete some topics and quizzes. Then this page will show clear advice.</p>`;
+  } else {
+    recommend = `<div class="guide" style="margin-top:16px">No major weak topics right now. Keep revising and stay regular.</div>`;
+  }
+
+  return `<div class="top">
+    <div><h1>Progress</h1><p>${dn} of ${L.length} topics covered</p></div>
+  </div>
+  <div class="card">
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <p class="hint">${pct}% of the syllabus has been studied</p>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card stat"><b>${pct}%</b><span>covered</span></div>
+    <div class="card stat"><b>${rev}</b><span>revisions done</span></div>
+    <div class="card stat"><b>${weakList.length}</b><span>need more work</span></div>
+  </div>
+  ${recommend}
+  <h2 style="margin-top:28px">All topics</h2>
+  <div class="card" style="padding-top:4px;padding-bottom:4px">
+    ${sorted.map(t => {
+      const [s, c] = status(t);
+      return `<div class="trow"><span>${esc(t.name)}</span><span class="chip ${c}">${s}</span></div>`;
+    }).join('')}
+  </div>
+  <div style="margin-top:28px">
+    <button class="link" data-a="reset">Start over with a new syllabus</button>
+  </div>`;
+}
+
+function vSetup() {
+  const d = addD(T, 45);
+  return `<main style="margin:0 auto;max-width:1040px">
+    <div class="hero">
+      <div>
+        <div class="logo" style="padding:0 0 32px"><span>SP</span> StudyPilot</div>
+        <h1>Turn any syllabus into a clear daily plan.</h1>
+        <p class="lead">Paste your topics, set the exam date, and get a study schedule, quizzes, weak-area alerts and simple reminders — all in one place.</p>
+        <ul>
+          <li>Works for any student and any exam</li>
+          <li>Shows what to study each day</li>
+          <li>25-question quizzes with new questions every time</li>
+          <li>Finds weak areas and reminds you to revise</li>
+        </ul>
+      </div>
+      <form class="card" id="setup">
+        <h2 style="margin:0 0 4px;font-size:20px">Create your plan</h2>
+        <p class="hint" style="margin:0 0 8px">Takes less than a minute. Data stays only in this browser.</p>
+
+        <label for="sj">Subject or exam name</label>
+        <input id="sj" required placeholder="e.g. CITS CSA, Class 12 Physics, Semester exam">
+
+        <div class="row">
+          <div style="flex:1;min-width:130px">
+            <label for="ex">Exam date</label>
+            <input id="ex" type="date" required min="${addD(T,1)}" value="${d}">
+          </div>
+          <div style="flex:1;min-width:130px">
+            <label for="hr">Hours per day</label>
+            <input id="hr" type="number" min="1" max="12" value="3">
+          </div>
+        </div>
+
+        <label for="sy">Syllabus (one topic per line)</label>
+        <textarea id="sy" required placeholder="Paste your topics here, one per line"></textarea>
+
+        <div class="row" style="margin-top:10px;align-items:center;gap:14px;flex-wrap:wrap">
+          <input id="fl" type="file" accept=".pdf,.txt,.md,.csv" style="width:auto;padding:6px;font-size:13px">
+          <button type="button" class="link" data-a="sample-csa">Load CITS CSA sample</button>
+        </div>
+        <p class="hint" id="fs" role="status"></p>
+
+        <div style="margin-top:20px">
+          <button class="btn" style="width:100%" type="submit">Build my study plan</button>
+        </div>
+      </form>
+    </div>
+  </main>`;
+}
+
+const NAV = [
+  ['today', 'Dashboard'],
+  ['plan', 'Plan'],
+  ['quiz', 'Quiz'],
+  ['prog', 'Progress']
+];
+
+function render() {
+  const a = $('#app');
+  if (!S) {
+    a.innerHTML = vSetup();
+    a.style.display = 'block';
+    bindSetup();
+    return;
+  }
+  a.style.display = '';
+  const v = S.view;
+  const body = { today: vToday, plan: vPlan, quiz: vQuiz, prog: vProg }[v]();
+  a.innerHTML = `
+    <nav aria-label="Main">
+      <div class="logo"><span>SP</span> StudyPilot</div>
+      ${NAV.map(([k,l]) =>
+        `<button data-a="nav" data-v="${k}" ${k === v ? 'aria-current="page"' : ''}>${l}</button>`
+      ).join('')}
+      <div class="sp"></div>
+    </nav>
+    <main>${body}</main>`;
+}
+
+const PDFV = '3.11.174';
+const PDFB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFV + '/';
+function loadPdfJs() {
+  return new Promise((ok, no) => {
+    if (window.pdfjsLib) return ok();
+    const s = document.createElement('script');
+    s.src = PDFB + 'pdf.min.js';
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFB + 'pdf.worker.min.js'; ok(); };
+    s.onerror = () => no(new Error('pdf.js failed'));
+    document.head.appendChild(s);
+  });
+}
+async function pdfText(file) {
+  await loadPdfJs();
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const out = [];
+  for (let p = 1; p <= Math.min(doc.numPages, 50); p++) {
+    const c = await (await doc.getPage(p)).getTextContent();
+    let y = null, line = '';
+    c.items.forEach(it => {
+      const yy = Math.round(it.transform[5]);
+      if (y !== null && Math.abs(yy - y) > 3) { out.push(line); line = ''; }
+      y = yy;
+      line += it.str + (it.hasEOL ? '\n' : ' ');
+    });
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+function bindSetup() {
+  $('#fl').onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const fs = $('#fs');
+    if (!$('#sj').value) $('#sj').value = f.name.replace(/\.\w+$/, '');
+    try {
+      let t;
+      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+        fs.textContent = 'Reading PDF…';
+        t = await pdfText(f);
+        t = t.split('\n').map(l => l.replace(/\s+/g,' ').trim())
+          .filter(l => l.length > 2 && l.length <= 100 && !/^\d+$/.test(l) && !/^page\s*\d+/i.test(l)).join('\n');
+        if (!t) { fs.textContent = 'No text found. Please paste the topics instead.'; return; }
+      } else t = await f.text();
+      $('#sy').value = t;
+      fs.textContent = `Imported ${t.split('\n').filter(Boolean).length} lines. Keep only real topics, then build the plan.`;
+    } catch (err) {
+      fs.textContent = 'Could not read this file. Please paste the topics instead.';
+    }
+  };
+  $('#setup').onsubmit = e => {
+    e.preventDefault();
+    const names = parse($('#sy').value);
+    if (names.length < 2) {
+      $('#sy').setCustomValidity('Please add at least two topics, one per line.');
+      $('#sy').reportValidity();
+      $('#sy').setCustomValidity('');
+      return;
+    }
+    build($('#sj').value.trim(), $('#ex').value, +$('#hr').value || 3, names);
+    render();
+  };
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b) return;
+  const a = b.dataset.a;
+
+  if (a === 'sample-csa') {
+    $('#sy').value = CSA_SAMPLE.topics;
+    if (!$('#sj').value) $('#sj').value = CSA_SAMPLE.subject;
+    return;
+  }
+  if (!S) return;
+
+  if (a === 'nav') {
+    S.view = b.dataset.v;
+    if (S.view !== 'quiz') Q = null;
+  }
+  else if (a === 'tog') toggle(b.dataset.id);
+  else if (a === 'dismiss') S.notice = '';
+  else if (a === 'replan') replan(true);
+  else if (a === 'quiz-start') {
+    const tid = $('#qt').value;
+    const tp = topic(tid);
+    Q = { mode: 'mcq', tid, qs: makeMCQs(tp.name), i: 0, correct: 0, picked: null };
+  }
+  else if (a === 'quiz-again') {
+    const tid = Q.tid;
+    const tp = topic(tid);
+    Q = { mode: 'mcq', tid, qs: makeMCQs(tp.name), i: 0, correct: 0, picked: null };
+  }
+  else if (a === 'pick') {
+    if (Q.picked !== null) return;
+    Q.picked = +b.dataset.v;
+    const q = Q.qs[Q.i];
+    const opts = document.querySelectorAll('#opts .opt');
+    opts.forEach((o, j) => {
+      o.classList.remove('correct', 'wrong');
+      if (j === q.ans) o.classList.add('correct');
+      else if (j === Q.picked) o.classList.add('wrong');
+    });
+    if (Q.picked === q.ans) Q.correct++;
+    setTimeout(() => {
+      Q.i++;
+      Q.picked = null;
+      save();
+      render();
+    }, 650);
+    return;
+  }
+  else if (a === 'reset') {
+    if (!S.ask) {
+      S.ask = 1;
+      b.textContent = 'Click again to confirm and delete this plan';
+      return;
+    }
+    try { localStorage.removeItem(K); } catch(x) {}
+    S = null; Q = null;
+    render();
+    return;
+  }
+  save();
+  render();
+});
+
+if (S) replan(false);
+render();
+</script>
+</body>
+</html>
